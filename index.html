@@ -1290,15 +1290,15 @@ function _opAu(){return autById(($('g_autId')&&$('g_autId').value)||'');}
 function _certOpPilot(p){if(isOp('bvlos')&&!hasCert(p,'BVLOS'))return false;if(isOp('nocturna')&&!hasCert(p,'Nocturno'))return false;return true;}
 function _certOpDron(d){if(isOp('bvlos')&&!d.habBVLOS)return false;if(isOp('nocturna')&&!d.habNocturno)return false;return true;}
 function pilotOptsPrincipal(){return pilotos.map(function(p){return {value:p.id,label:(p.nombre||'(sin nombre)'),dis:''};});}
-function pilotOptsExcl(exId){return pilotOpts().filter(function(o){return !exId||o.value!==exId;});}
-function pilotOpts(){var au=_opAu(),antes=antesDelCorte();
+function pilotOptsExcl(exId,obs){return pilotOpts(obs).filter(function(o){return !exId||o.value!==exId;});}
+function pilotOpts(obs){var au=_opAu(),antes=antesDelCorte();
   if(antes)return pilotos.filter(function(p){return !p.baja;}).map(function(p){return {value:p.id,label:(p.nombre||'(sin nombre)')+(!pilotHabil(p)?' — inhabilitado':''),dis:''};});
   if(!au)return [{value:'',label:'⚠ No se ha seleccionado autorización de vuelo',dis:'sin autorización'}];
   var lista=pilotos.filter(function(p){return !p.baja&&pilotAutOK(au,p);}).map(function(p){
     var motivo='';
     var _fo=opFechaOp();if(!pilotHabilAt(p,_fo)){var md=pilotMed(p);motivo=_venceAntes(md,_fo)?'médico vencido en la fecha':'inhabilitado en la fecha';}
-    else if(isOp('bvlos')&&!hasCert(p,'BVLOS'))motivo='sin cert. BVLOS';
-    else if(isOp('nocturna')&&!hasCert(p,'Nocturno'))motivo='sin cert. Nocturna';
+    else if(!obs&&isOp('bvlos')&&!hasCert(p,'BVLOS'))motivo='sin cert. BVLOS';
+    else if(!obs&&isOp('nocturna')&&!hasCert(p,'Nocturno'))motivo='sin cert. Nocturna';
     return motivo?{value:'',label:(p.nombre||'(sin nombre)'),dis:motivo}:{value:p.id,label:(p.nombre||'(sin nombre)'),dis:''};
   });
   return lista.length?lista:[{value:'',label:'⚠ Ningún piloto autorizado en esta autorización',dis:'—'}];
@@ -1374,7 +1374,7 @@ function renderSorties(){
   $('sortieList').innerHTML=st.sorties.map((s,i)=>{const dur=sortieDur(s);const needObs=!s.observadorId;const _gz=geoVueloChip(s);
     return `<div class="sortie"><div class="sh"><span class="n">Vuelo #${i+1}</span><span class="dur" id="sdur${i}">${_durTxt(s)}</span><button class="rm" onclick="rmSortie(${i})">Quitar</button></div>
       <div class="field"><label>Piloto</label><div style="display:flex;gap:6px;align-items:center"><input style="flex:1;min-width:0" value="${esc(pilotName(s.pilotoId))}" placeholder="Tocá para ver la lista…" autocomplete="off" onfocus="comboOpen(this,pilotOptsExcl(st.sorties[${i}].observadorId),(id)=>pickSortie(${i},'pilotoId',id))" oninput="comboFilter(this)" onchange="setSPilot(${i},'pilotoId',this.value)" onblur="setTimeout(comboClose,150)"><button type="button" class="btn sec sm noprint" title="Borrar piloto" onclick="limpiarSPilot(${i},'pilotoId')" style="padding:6px 11px">✕</button></div></div>
-      <div class="field"><label>Observador ${needObs?'<span style="color:#dc2626">· obligatorio</span>':''}</label><div style="display:flex;gap:6px;align-items:center"><input style="flex:1;min-width:0" value="${esc(pilotName(s.observadorId))}" placeholder="Tocá para ver la lista…" autocomplete="off" onfocus="comboOpen(this,pilotOptsExcl(st.sorties[${i}].pilotoId),(id)=>pickSortie(${i},'observadorId',id))" oninput="comboFilter(this)" onchange="setSPilot(${i},'observadorId',this.value)" onblur="setTimeout(comboClose,150)"><button type="button" class="btn sec sm noprint" title="Borrar observador" onclick="limpiarSPilot(${i},'observadorId')" style="padding:6px 11px">✕</button></div></div>
+      <div class="field"><label>Observador ${needObs?'<span style="color:#dc2626">· obligatorio</span>':''}</label><div style="display:flex;gap:6px;align-items:center"><input style="flex:1;min-width:0" value="${esc(pilotName(s.observadorId))}" placeholder="Tocá para ver la lista…" autocomplete="off" onfocus="comboOpen(this,pilotOptsExcl(st.sorties[${i}].pilotoId,true),(id)=>pickSortie(${i},'observadorId',id))" oninput="comboFilter(this)" onchange="setSPilot(${i},'observadorId',this.value)" onblur="setTimeout(comboClose,150)"><button type="button" class="btn sec sm noprint" title="Borrar observador" onclick="limpiarSPilot(${i},'observadorId')" style="padding:6px 11px">✕</button></div></div>
       <div class="field"><label>Fecha</label><input type="date" value="${s.fecha||''}" onchange="setS(${i},'fecha',this.value)"></div>
       <div class="row2"><div class="field"><label>Hora inicio (24 h)</label><div style="display:flex;gap:6px;align-items:center"><input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" class="mono" id="st_${i}_inicio" value="${s.inicio||''}" oninput="hhmmMask(this)" onblur="setSTime(${i},'inicio',this)" onkeydown="if(event.key==='Enter')this.blur()" style="flex:1;min-width:0;font-size:16px;text-align:center;padding:10px 4px;letter-spacing:0"><button type="button" class="btn sec sm noprint" style="width:auto;padding:6px 7px;font-size:11.5px" onclick="setSNow(${i},'inicio')">Ahora</button></div></div>
       <div class="field"><label>Batería inicio (%)</label><input type="number" class="mono" value="${s.batDesp}" onchange="setS(${i},'batDesp',this.value)"></div></div>
@@ -1445,9 +1445,9 @@ function verdict(){const box=$('verdictBox'),word=$('vWord'),desc=$('vDesc'),lig
   // Observador obligatorio en cada vuelo (siempre)
   st.sorties.forEach((s,i)=>{if(!s.observadorId)block.push('Vuelo #'+(i+1)+' sin observador (obligatorio)');});
   st.sorties.forEach((s,i)=>{if(_sortieCambioUbic(i)&&!s.fotoPuerto)block.push('Vuelo #'+(i+1)+' sin foto del dronpuerto (cambió la ubicación)');});
-  // En nocturno o BVLOS, piloto y observador deben estar certificados
+  // En nocturno o BVLOS, solo los pilotos deben estar certificados (el observador no lo requiere)
   if(noc||bv){const ids=new Set();if($('g_pilotoId').value)ids.add($('g_pilotoId').value);
-    st.sorties.forEach(s=>{if(s.pilotoId)ids.add(s.pilotoId);if(s.observadorId)ids.add(s.observadorId);});
+    st.sorties.forEach(s=>{if(s.pilotoId)ids.add(s.pilotoId);});
     ids.forEach(id=>{const per=pilotById(id);if(!per)return;const nom=per.nombre||'Tripulante';
       if(noc&&!hasCert(per,'Nocturno'))block.push(nom+' sin CIPU de operación nocturna');
       if(bv&&!hasCert(per,'BVLOS'))block.push(nom+' sin CIPU de BVLOS');});}
@@ -1973,7 +1973,7 @@ function modoPiloto(){return localStorage.getItem('bvd_modoPiloto')==='1';}
 function applyModo(){const on=modoPiloto();['fleetForm','pilotForm'].forEach(id=>{const el=$(id);if(el)el.style.display=on?'none':'';});const c=$('modoPilotoChk');if(c)c.checked=on;}
 function setModoPiloto(on){localStorage.setItem('bvd_modoPiloto',on?'1':'');applyModo();renderFleet();renderPilots();toast(on?'Modo piloto activado (solo consulta)':'Modo maestro (edición habilitada)');}
 function mergeCatalog(local,incoming,key){if(!incoming)return 0;let n=0;incoming.forEach(item=>{let i=local.findIndex(x=>x.id===item.id);if(i<0&&key&&item[key])i=local.findIndex(x=>String(x[key]||'').trim()===String(item[key]||'').trim());if(i<0){local.push(item);n++;}else local[i]=item;});return n;}
-const APP_VER='v166';
+const APP_VER='v167';
 function renderSyncInfo(){const t=Number(localStorage.getItem('bvd_lastSync')||0);const v=localStorage.getItem('bvd_seedVerShown')||localStorage.getItem('bvd_seedVersion')||'';const cf=localStorage.getItem('bvd_catalogoFecha')||'';const p=n=>String(n).padStart(2,'0');
   let ts='',short='';if(t){const d=new Date(t);ts=p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes());short=p(d.getDate())+'-'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes());}
   const hv=$('hdrVer');if(hv)hv.innerHTML='App '+APP_VER+(short?'<br>'+short:'');
