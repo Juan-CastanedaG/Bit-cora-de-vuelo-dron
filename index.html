@@ -1539,7 +1539,7 @@ function saveOp(){
   if(!antes&&((!st.fotoDron&&!_opPrueba())||!st.fotoMeteo)){toast(_opPrueba()?'Falta la foto obligatoria de la app de meteorología':'Faltan las fotos obligatorias: dron/puerto y app de meteorología');nav('nueva');return;}
   if(!antes){const _fo=opFechaOp();const _pp=pilotById($('g_pilotoId').value);if(_pp&&!pilotHabilAt(_pp,_fo)){toast('No se puede registrar: el piloto estaba INHABILITADO en la fecha de la operación');return;}
   const _dd=dronById($('g_dron').value);if(_dd&&!dronActAt(_dd,_fo)){toast('No se puede registrar: el dron estaba INACTIVO en la fecha de la operación');return;}
-  for(const s of (st.sorties||[])){const _fs=String(s.inicio||'').slice(0,10)||_fo;const _sp=pilotById(s.pilotoId);if(_sp&&!pilotHabilAt(_sp,_fs)){toast('No se puede registrar: hay un piloto de vuelo INHABILITADO en la fecha del vuelo');return;}const _so=pilotById(s.observadorId);if(_so&&!pilotHabilAt(_so,_fs)){toast('No se puede registrar: hay un observador INHABILITADO en la fecha del vuelo');return;}}}
+  for(const s of (st.sorties||[])){const _fs=(/^\d{4}-\d{2}-\d{2}/.test(String(s.fecha||''))?String(s.fecha).slice(0,10):(/^\d{4}-\d{2}-\d{2}/.test(String(s.inicio||''))?String(s.inicio).slice(0,10):_fo));const _sp=pilotById(s.pilotoId);if(_sp&&!pilotHabilAt(_sp,_fs)){toast('No se puede registrar: hay un piloto de vuelo INHABILITADO en la fecha del vuelo');return;}const _so=pilotById(s.observadorId);if(_so&&!pilotHabilAt(_so,_fs)){toast('No se puede registrar: hay un observador INHABILITADO en la fecha del vuelo');return;}}}
   const _au=autById($('g_autId').value);
   if(_au){const _tm=opTipoMsgs(_au);if(_tm.length){toast('No se puede registrar: '+_tm[0]);return;}
     const _dd2=dronById($('g_dron').value);if(_dd2&&!dronAutOK(_au,_dd2)){toast('No se puede registrar: el dron no está autorizado en esta autorización');return;}
@@ -1973,7 +1973,7 @@ function modoPiloto(){return localStorage.getItem('bvd_modoPiloto')==='1';}
 function applyModo(){const on=modoPiloto();['fleetForm','pilotForm'].forEach(id=>{const el=$(id);if(el)el.style.display=on?'none':'';});const c=$('modoPilotoChk');if(c)c.checked=on;}
 function setModoPiloto(on){localStorage.setItem('bvd_modoPiloto',on?'1':'');applyModo();renderFleet();renderPilots();toast(on?'Modo piloto activado (solo consulta)':'Modo maestro (edición habilitada)');}
 function mergeCatalog(local,incoming,key){if(!incoming)return 0;let n=0;incoming.forEach(item=>{let i=local.findIndex(x=>x.id===item.id);if(i<0&&key&&item[key])i=local.findIndex(x=>String(x[key]||'').trim()===String(item[key]||'').trim());if(i<0){local.push(item);n++;}else local[i]=item;});return n;}
-const APP_VER='v167';
+const APP_VER='v168';
 function renderSyncInfo(){const t=Number(localStorage.getItem('bvd_lastSync')||0);const v=localStorage.getItem('bvd_seedVerShown')||localStorage.getItem('bvd_seedVersion')||'';const cf=localStorage.getItem('bvd_catalogoFecha')||'';const p=n=>String(n).padStart(2,'0');
   let ts='',short='';if(t){const d=new Date(t);ts=p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes());short=p(d.getDate())+'-'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes());}
   const hv=$('hdrVer');if(hv)hv.innerHTML='App '+APP_VER+(short?'<br>'+short:'');
